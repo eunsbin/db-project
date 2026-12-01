@@ -49,7 +49,10 @@ def list_movies(
         filters.append("(m.mname_kor LIKE %s OR m.mname_eng LIKE %s)")
         params.extend([f"%{title}%", f"%{title}%"])
     if director:
-        filters.append("d.dname LIKE %s")
+        filters.append(
+            "EXISTS (SELECT 1 FROM director_movie dm2 JOIN director d2 ON dm2.did = d2.did"
+            " WHERE dm2.mid = m.id AND d2.dname LIKE %s)"
+        )
         params.append(f"%{director}%")
     if year_from is not None and year_to is not None:
         filters.append("m.year BETWEEN %s AND %s")
@@ -83,12 +86,12 @@ def list_movies(
         filters.append(clause)
         params.extend(vals)
     if genre:
-        clause, vals = multi_filter("mg.genre", genre)
-        filters.append(clause)
+        clause, vals = multi_filter("mg2.genre", genre)
+        filters.append(f"EXISTS (SELECT 1 FROM movie_genre mg2 WHERE mg2.mid = m.id AND {clause})")
         params.extend(vals)
     if country:
-        clause, vals = multi_filter("mc.nation", country)
-        filters.append(clause)
+        clause, vals = multi_filter("mc2.nation", country)
+        filters.append(f"EXISTS (SELECT 1 FROM movie_nation mc2 WHERE mc2.mid = m.id AND {clause})")
         params.extend(vals)
 
     if filters:
